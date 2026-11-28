@@ -16,6 +16,12 @@ bool do_system(const char *cmd)
  *   and return a boolean true if the system() call completed with success
  *   or false() if it returned a failure
 */
+    int status = system(cmd);
+
+    if (status == -1)
+    {
+        return false;
+    }
 
     return true;
 }
@@ -40,6 +46,8 @@ bool do_exec(int count, ...)
     va_start(args, count);
     char * command[count+1];
     int i;
+    pid_t pid;
+    int status;
     for(i=0; i<count; i++)
     {
         command[i] = va_arg(args, char *);
@@ -47,7 +55,7 @@ bool do_exec(int count, ...)
     command[count] = NULL;
     // this line is to avoid a compile warning before your implementation is complete
     // and may be removed
-    command[count] = command[count];
+    /*command[count] = command[count];*/
 
 /*
  * TODO:
@@ -58,6 +66,43 @@ bool do_exec(int count, ...)
  *   as second argument to the execv() command.
  *
 */
+    if (command[0] == NULL || command[0][0] != '/')
+    {
+        return false;
+    }
+    if (command[2] == NULL || command[2][0] != '/')
+    {
+        return false;
+    }
+    pid = fork();
+    if (pid < 0)
+    {
+        // Failed to create child process
+        return false;
+    }
+    else if (pid == 0)
+    {
+        // Child process
+        execv(command[0], command);
+
+        // Reached only if execv() fails
+        perror("execv");
+        return false;
+    }
+   
+        // Parent process
+        pid_t result;
+
+        do
+        {
+            result = waitpid(pid, &status, 0);
+        } while (result == -1 && errno == EINTR);
+
+        if (result == -1)
+        {
+            return false;
+        }
+   
 
     va_end(args);
 
@@ -75,6 +120,8 @@ bool do_exec_redirect(const char *outputfile, int count, ...)
     va_start(args, count);
     char * command[count+1];
     int i;
+    pid_t pid;
+    int status;
     for(i=0; i<count; i++)
     {
         command[i] = va_arg(args, char *);
@@ -92,6 +139,56 @@ bool do_exec_redirect(const char *outputfile, int count, ...)
  *   The rest of the behaviour is same as do_exec()
  *
 */
+    int fd = open(outputfile, O_WRONLY|O_TRUNC|O_CREAT, 0666);
+
+    if (command[0] == NULL || command[0][0] != '/')
+    {
+        return false;
+    }
+    /*if (command[2] == NULL || command[2][0] != '/')
+    {
+        return false;
+    }
+*/
+    if (fd < 0) 
+    { 
+        perror("open"); 
+        return false;
+    }
+    pid = fork();
+    if (pid < 0)
+    {
+        // Failed to create child process
+        return false;
+    }
+    else if (pid == 0)
+    {
+        // Child process
+        if (dup2(fd, 1) < 0) 
+        { 
+            perror("dup2"); 
+            return false;
+        }
+        close(fd);
+        execv(command[0], command);
+
+        // Reached only if execv() fails
+        perror("execv");
+        return false;
+    }
+
+        // Parent process
+        pid_t result;
+
+        do
+        {
+            result = waitpid(pid, &status, 0);
+        } while (result == -1 && errno == EINTR);
+
+        if (result == -1)
+        {
+            return false;
+        }
 
     va_end(args);
 
