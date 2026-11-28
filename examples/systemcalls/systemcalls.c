@@ -66,14 +66,6 @@ bool do_exec(int count, ...)
  *   as second argument to the execv() command.
  *
 */
-    if (command[0] == NULL || command[0][0] != '/')
-    {
-        return false;
-    }
-    if (command[2] == NULL || command[2][0] != '/')
-    {
-        return false;
-    }
     pid = fork();
     if (pid < 0)
     {
@@ -87,7 +79,7 @@ bool do_exec(int count, ...)
 
         // Reached only if execv() fails
         perror("execv");
-        return false;
+        exit(1);
     }
    
         // Parent process
@@ -98,11 +90,10 @@ bool do_exec(int count, ...)
             result = waitpid(pid, &status, 0);
         } while (result == -1 && errno == EINTR);
 
-        if (result == -1)
+        if (WIFEXITED(status) && WEXITSTATUS(status) != 0) 
         {
             return false;
         }
-   
 
     va_end(args);
 
@@ -141,15 +132,6 @@ bool do_exec_redirect(const char *outputfile, int count, ...)
 */
     int fd = open(outputfile, O_WRONLY|O_TRUNC|O_CREAT, 0666);
 
-    if (command[0] == NULL || command[0][0] != '/')
-    {
-        return false;
-    }
-    /*if (command[2] == NULL || command[2][0] != '/')
-    {
-        return false;
-    }
-*/
     if (fd < 0) 
     { 
         perror("open"); 
@@ -185,7 +167,7 @@ bool do_exec_redirect(const char *outputfile, int count, ...)
             result = waitpid(pid, &status, 0);
         } while (result == -1 && errno == EINTR);
 
-        if (result == -1)
+        if (WIFEXITED(status) && WEXITSTATUS(status) != 0) 
         {
             return false;
         }
