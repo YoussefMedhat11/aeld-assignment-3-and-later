@@ -41,9 +41,9 @@ if [ ! -e ${OUTDIR}/linux-stable/arch/${ARCH}/boot/Image ]; then
     # TODO: Add your kernel build steps here
     make ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" mrproper
     make ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" defconfig
-    make -j4 ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" Image
-    #make -j4 ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" modules
-    make -j"$JOBS" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" dtbs
+    make -j12 ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" Image
+    #make -j12 ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" modules
+    make -j12 ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" dtbs
 fi
 
 echo "Adding the Image in outdir"
