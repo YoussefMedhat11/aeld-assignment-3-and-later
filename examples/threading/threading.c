@@ -10,10 +10,41 @@
 
 void* threadfunc(void* thread_param)
 {
+    int rc;
 
     // TODO: wait, obtain mutex, wait, release mutex as described by thread_data structure
     // hint: use a cast like the one below to obtain thread arguments from your parameter
-    //struct thread_data* thread_func_args = (struct thread_data *) thread_param;
+    struct thread_data* thread_func_args = (struct thread_data *) thread_param;
+    thread_func_args->thread_complete_success = false;
+    /* Wait before obtaining the mutex */
+    if (usleep((unsigned long)thread_func_args->wait_to_obtain_ms * 1000UL) != 0)
+    {
+        printf("Failed to sleep before locking mutex\n");
+        return thread_param;
+    }
+    rc = pthread_mutex_lock(thread_func_args->mutex);
+    if (rc != 0)
+    {
+        printf("Thread_mutex_lock Failed with %d\n",rc);
+    }
+    else
+    {
+        if (usleep((unsigned long)thread_func_args->wait_to_release_ms * 1000UL) != 0)
+        {
+            printf("Failed to sleep while holding mutex\n");
+            return thread_param;
+        }
+        rc = pthread_mutex_unlock(thread_func_args->mutex);
+        if (rc != 0)
+        {
+            printf("Thread_mutex_unlock Failed with %d\n",rc);
+        }
+        else
+        {
+            thread_func_args->thread_complete_success = true;
+        }
+    }
+
     return thread_param;
 }
 
@@ -28,6 +59,31 @@ bool start_thread_obtaining_mutex(pthread_t *thread, pthread_mutex_t *mutex,int 
      *
      * See implementation details in threading.h file comment block
      */
-    return false;
+    if (thread == NULL || mutex == NULL ||
+        wait_to_obtain_ms < 0 || wait_to_release_ms < 0)
+    {
+        printf("Invalid input arguments\n");
+        return false;
+    }
+    struct thread_data *data = malloc(sizeof(struct thread_data));
+    if (data == NULL)
+    {
+        printf("Failed to allocate memory");
+        return false;
+    }
+    data->mutex = mutex;
+    data->wait_to_obtain_ms = wait_to_obtain_ms;
+    data->wait_to_release_ms = wait_to_release_ms;
+    data->thread_complete_success = false;
+
+    int ret = pthread_create(thread, NULL, threadfunc, data);
+    if (ret != 0)
+    {
+        printf("Failed to create thread, error: %d\n", ret);
+        free(data);
+        return false;
+    }
+
+    return true;
 }
 
