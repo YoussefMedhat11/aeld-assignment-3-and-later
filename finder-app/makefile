@@ -1,6 +1,5 @@
 # Compiler configuration
-CROSS_COMPILE ?=
-CC = $(CROSS_COMPILE)gcc
+CC = gcc
 
 # Compiler and linker flags
 CFLAGS = -Wall -Wextra -Werror -g
